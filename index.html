@@ -591,11 +591,17 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
 
   /* ---------- history ---------- */
   function histDays(offset) {
-    var now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
-    base.setDate(base.getDate() - offset * 7);
-    for (var i = 6; i >= 0; i--) { var d = new Date(base); d.setDate(base.getDate() - i); out.push(d); }
-    return out;
+  var now = new Date();
+  var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - offset * 7);
+  var out = [];
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    out.push(d);
   }
+  return out;
+}
   function streak() {
     var d = new Date(), c = 0, h = S.hist[dayKey(d)];
     if (!(h && h.n > 0)) d.setDate(d.getDate() - 1);
@@ -628,7 +634,7 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
     $('clear-hist').hidden = !any;
     var cur = histDays(0), cm = 0;
     for (i = 0; i < 7; i++) { var hh = S.hist[dayKey(cur[i])]; if (hh) cm += hh.m || 0; }
-    $('hist-sum').textContent = 'Last 7 days: ' + fmtMin(cm);
+    $('hist-sum').textContent = 'This week: ' + fmtMin(cm);
   }
   $('w-prev').addEventListener('click', function () { histOffset++; renderHist(); });
   $('w-next').addEventListener('click', function () { if (histOffset > 0) { histOffset--; renderHist(); } });
