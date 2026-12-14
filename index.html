@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a single centered column. A raised round dial is the hero, a segmented mode switch sits above it, pressable round buttons sit below it, then a history panel and a settings panel. */
+/* Layout: on wide screens a to-do list sits in a left column beside the timer column (mode switch, round dial, pressable buttons, then history and settings). On phones everything stacks: timer, to-do list, history, settings. */
 :root {
   --bg: #E7EDE6;
   --surface: #F4F7F2;
@@ -57,6 +57,13 @@ button:disabled { cursor: default; opacity: 0.4; }
 p { margin: 0; }
 
 .app { max-width: 440px; margin: 0 auto; display: grid; gap: 26px; justify-items: stretch; }
+.cols { display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "timer" "todo" "panels"; min-width: 0; }
+.timer { grid-area: timer; display: grid; gap: 26px; min-width: 0; }
+@media (min-width: 940px) {
+  .app { max-width: 820px; }
+  .cols { grid-template-columns: 340px minmax(0, 440px); grid-template-areas: "todo timer" "todo panels"; column-gap: 40px; justify-content: center; align-items: start; }
+  .todo { position: sticky; top: 16px; }
+}
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.01em; }
 .brand svg { width: 26px; height: 26px; display: block; }
@@ -119,7 +126,7 @@ p { margin: 0; }
 .note:focus { outline: none; border-bottom-color: var(--mode); border-bottom-style: solid; }
 
 /* Panels */
-.panels { display: grid; gap: 14px; }
+.panels { grid-area: panels; display: grid; gap: 14px; min-width: 0; }
 details.panel { background: var(--surface); border-radius: 18px; padding: 4px 16px; box-shadow: 0 5px 0 var(--edge), 0 14px 20px -12px var(--shadow), inset 0 2px 0 var(--hi); min-width: 0; }
 details.panel summary { list-style: none; cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-weight: 700; display: flex; align-items: center; gap: 10px; }
 details.panel summary::-webkit-details-marker { display: none; }
@@ -183,6 +190,40 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
 .hint { font-size: 0.78rem; color: var(--muted); min-height: 1.2em; }
 .hint:empty { display: none; }
 
+/* To-do list */
+.todo { grid-area: todo; background: var(--surface); border-radius: 18px; padding: 16px; box-shadow: 0 5px 0 var(--edge), 0 14px 20px -12px var(--shadow), inset 0 2px 0 var(--hi); display: grid; gap: 14px; min-width: 0; align-self: start; }
+.todo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.todo-head h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+.todo-head .sum { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.banner { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; font-size: 0.78rem; background: var(--track); border-radius: 10px; padding: 8px 10px; color: var(--muted); }
+.add { display: flex; gap: 10px; }
+.add input { flex: 1; min-width: 0; border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); padding: 10px 12px; }
+.add input::placeholder { color: var(--muted); opacity: 0.9; }
+.addbtn { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--mode); color: var(--on-mode); font-family: var(--font-mono); font-size: 1.4rem; line-height: 1; display: grid; place-items: center;
+  --e: color-mix(in srgb, var(--mode) 58%, #000); box-shadow: 0 4px 0 var(--e), inset 0 2px 0 rgba(255, 255, 255, 0.35); transition: transform 0.08s, box-shadow 0.08s; }
+.addbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--e), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+.items { list-style: none; margin: 0; padding: 0; display: grid; }
+#todo-list { max-height: min(56vh, 460px); overflow-y: auto; }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 8px; border-top: 1px solid var(--line); border-radius: 10px; }
+.item:first-child { border-top-color: transparent; }
+.item.active { background: color-mix(in srgb, var(--mode) 13%, transparent); border-top-color: transparent; }
+.item.active + .item { border-top-color: transparent; }
+.tick { appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); cursor: pointer; position: relative; transition: background 0.2s; }
+.tick:checked { background: var(--mode); }
+.tick:checked::after { content: ""; position: absolute; left: 8.5px; top: 4px; width: 6px; height: 11px; border: solid var(--on-mode); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.tx { min-width: 0; display: grid; gap: 2px; }
+.tx .t { overflow-wrap: anywhere; font-size: 0.95rem; line-height: 1.3; }
+.item.isdone .t { text-decoration: line-through; color: var(--muted); }
+.pomo { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.ops { display: flex; align-items: center; gap: 4px; }
+.fpill { border: 0; border-radius: 999px; background: var(--surface); padding: 5px 11px; font-weight: 600; font-size: 0.74rem; box-shadow: 0 2px 0 var(--edge), inset 0 1px 0 var(--hi); }
+.fpill[aria-pressed="true"] { background: var(--mode); color: var(--on-mode); box-shadow: 0 2px 0 color-mix(in srgb, var(--mode) 58%, #000), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.xbtn { width: 28px; height: 28px; border: 0; background: none; border-radius: 50%; color: var(--muted); font-size: 1.15rem; line-height: 1; }
+.xbtn:hover { color: var(--tomato); }
+.empty { padding: 12px 4px 4px; color: var(--muted); font-size: 0.88rem; }
+details.donebox summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 4px 0; }
+details.donebox .items { margin-bottom: 8px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -201,6 +242,8 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
     <div class="today" id="today"></div>
   </header>
 
+  <div class="cols">
+  <div class="timer">
   <div class="seg" id="seg" role="group" aria-label="Timer mode">
     <span class="thumb" aria-hidden="true"></span>
     <button type="button" data-mode="focus" aria-pressed="true">Focus</button>
@@ -254,6 +297,22 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
     <p class="count" id="count">No focus sessions yet today</p>
     <input class="note" id="note" type="text" maxlength="60" placeholder="What are you focusing on?" autocomplete="off" aria-label="What are you focusing on?">
   </div>
+  </div>
+
+  <aside class="todo" id="todo" aria-labelledby="todo-h">
+    <div class="todo-head"><h2 id="todo-h">To do</h2><span class="sum" id="todo-sum"></span></div>
+    <div class="banner" id="todo-ex" hidden><span>These are example tasks. Clear them when you start.</span><button class="mini" type="button" data-act="clear-ex">Clear examples</button></div>
+    <form class="add" id="todo-form" novalidate>
+      <input id="todo-in" type="text" maxlength="80" placeholder="Add a task" autocomplete="off" aria-label="New task">
+      <button class="addbtn" type="submit" aria-label="Add task">+</button>
+    </form>
+    <ul class="items" id="todo-list"></ul>
+    <details class="donebox" id="todo-done" hidden>
+      <summary id="done-sum">Done</summary>
+      <ul class="items" id="done-list"></ul>
+      <button class="mini danger" type="button" data-act="clear-done">Clear done</button>
+    </details>
+  </aside>
 
   <div class="panels">
     <details class="panel" id="hist" open>
@@ -316,6 +375,7 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
       </div>
     </details>
   </div>
+  </div>
 </div>
 
 <script>
@@ -332,7 +392,8 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
   function todayStr() { return dayKey(new Date()); }
   function $(id) { return document.getElementById(id); }
 
-  var S = { mode: 'focus', dur: { focus: 25, short: 5, long: 15 }, auto: false, sound: true, tone: 'chime', vol: 60, amb: 'off', notify: false, task: '', date: todayStr(), sessions: 0, cycle: 0, hist: {} };
+  var S = { mode: 'focus', dur: { focus: 25, short: 5, long: 15 }, auto: false, sound: true, tone: 'chime', vol: 60, amb: 'off', notify: false, task: '', date: todayStr(), sessions: 0, cycle: 0, hist: {}, todos: [], active: null };
+  var tid = 0, hadTodos = false;
   var running = false, endAt = 0, remaining = 0, timer = null, wake = null, audio = null;
   var histOffset = 0, clearArmed = false, clearTimer = null;
 
@@ -347,6 +408,13 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
       if (typeof s.vol === 'number' && s.vol >= 0 && s.vol <= 100) S.vol = s.vol;
       if (['off', 'tick', 'rain'].indexOf(s.amb) >= 0) S.amb = s.amb;
       S.notify = !!s.notify;
+      if (Array.isArray(s.todos)) {
+        S.todos = s.todos.filter(function (t) { return t && typeof t.text === 'string'; }).slice(0, 60).map(function (t) {
+          return { id: String(t.id || newId()), text: t.text.slice(0, 80), done: !!t.done, pomos: +t.pomos || 0, ex: !!t.ex };
+        });
+        hadTodos = true;
+      }
+      if (typeof s.active === 'string') S.active = s.active;
       if (s.hist && typeof s.hist === 'object') S.hist = s.hist;
       if (s.date === S.date) { S.sessions = +s.sessions || 0; S.cycle = +s.cycle || 0; }
     } catch (e) {}
@@ -378,6 +446,8 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
 
   el.arc.setAttribute('stroke-dasharray', C.toFixed(2));
   load();
+  if (!hadTodos) seedTodos();
+  if (S.active && !findTodo(S.active)) S.active = null;
 
   function render() {
     var t = total(), elapsed = t > 0 ? 1 - remaining / t : 0;
@@ -538,6 +608,7 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
       S.sessions++; S.cycle++;
       var h = S.hist[today] || { n: 0, m: 0 };
       h.n += 1; h.m += S.dur.focus; S.hist[today] = h;
+      var at = findTodo(S.active); if (at && !at.done) at.pomos = (at.pomos || 0) + 1;
       next = S.cycle >= 4 ? 'long' : 'short';
     } else {
       if (finished === 'long') S.cycle = 0;
@@ -548,6 +619,7 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
     el.dial.classList.remove('done'); void el.dial.offsetWidth; el.dial.classList.add('done');
     setMode(next, S.auto);
     renderHist();
+    renderTodo();
   }
 
   /* ---------- lengths ---------- */
@@ -589,19 +661,78 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
     });
   });
 
-  /* ---------- history ---------- */
-  function histDays(offset) {
-  var now = new Date();
-  var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - offset * 7);
-  var out = [];
-  for (var i = 0; i < 7; i++) {
-    var d = new Date(mon);
-    d.setDate(mon.getDate() + i);
-    out.push(d);
+  /* ---------- to do ---------- */
+  function newId() { tid += 1; return Date.now().toString(36) + tid; }
+  function esc(str) { return String(str).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function findTodo(id) { if (!id) return null; for (var i = 0; i < S.todos.length; i++) if (S.todos[i].id === id) return S.todos[i]; return null; }
+  function seedTodos() {
+    S.todos = [
+      { id: newId(), text: 'Revise SMTP notes for the certificate', done: false, pomos: 0, ex: true },
+      { id: newId(), text: 'Fix the timesheet login bug', done: false, pomos: 0, ex: true },
+      { id: newId(), text: 'Watch one CS50 lecture', done: false, pomos: 0, ex: true }
+    ];
   }
-  return out;
-}
+  var TOMATO = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="9.5" r="5.5" fill="var(--tomato)"/><path d="M8 5C7 3.5 5.3 3.3 4.2 4c.8.7 1.8 1 2.8 1zM8 5c1-1.5 2.7-1.7 3.8-1-.8.7-1.8 1-2.8 1z" fill="var(--mint)"/></svg>';
+  function itemHtml(t) {
+    var isActive = !t.done && S.active === t.id, name = esc(t.text);
+    return '<li class="item' + (isActive ? ' active' : '') + (t.done ? ' isdone' : '') + '" data-id="' + esc(t.id) + '">' +
+      '<input class="tick" type="checkbox" data-act="toggle"' + (t.done ? ' checked' : '') + ' aria-label="' + (t.done ? 'Mark not done: ' : 'Mark done: ') + name + '">' +
+      '<div class="tx"><span class="t">' + name + '</span>' + (t.pomos > 0 ? '<span class="pomo">' + TOMATO + ' ' + t.pomos + (t.pomos === 1 ? ' session' : ' sessions') + '</span>' : '') + '</div>' +
+      '<div class="ops">' + (t.done ? '' : '<button class="fpill" type="button" data-act="focus" aria-pressed="' + isActive + '" aria-label="' + (isActive ? 'Stop focusing on: ' : 'Focus on: ') + name + '">' + (isActive ? 'Now' : 'Focus') + '</button>') +
+      '<button class="xbtn" type="button" data-act="del" aria-label="Delete: ' + name + '">&times;</button></div></li>';
+  }
+  function renderTodo() {
+    var open = [], done = [], i, anyEx = false;
+    for (i = 0; i < S.todos.length; i++) { (S.todos[i].done ? done : open).push(S.todos[i]); if (S.todos[i].ex) anyEx = true; }
+    $('todo-sum').textContent = open.length ? open.length + ' left' : (S.todos.length ? 'All done' : '');
+    $('todo-ex').hidden = !anyEx;
+    $('todo-list').innerHTML = open.length ? open.map(itemHtml).join('') : '<li class="empty">' + (S.todos.length ? 'Everything is done. Add the next task above.' : 'Nothing on your list yet. Add a task above, then press Focus to work on it.') + '</li>';
+    $('todo-done').hidden = done.length === 0;
+    $('done-sum').textContent = 'Done (' + done.length + ')';
+    $('done-list').innerHTML = done.map(itemHtml).join('');
+  }
+  $('todo-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('todo-in'), text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    if (S.todos.length >= 60) { inp.value = ''; return; }
+    S.todos.push({ id: newId(), text: text.slice(0, 80), done: false, pomos: 0 });
+    inp.value = ''; save(); renderTodo(); inp.focus();
+  });
+  $('todo').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act'), li = b.closest('.item'), id = li ? li.getAttribute('data-id') : null, t = findTodo(id);
+    if (act === 'focus' && t) {
+      if (S.active === id) S.active = null;
+      else { S.active = id; S.task = t.text; el.note.value = t.text; }
+    } else if (act === 'del' && t) {
+      S.todos = S.todos.filter(function (x) { return x.id !== id; });
+      if (S.active === id) S.active = null;
+    } else if (act === 'clear-done') {
+      S.todos = S.todos.filter(function (x) { return !x.done; });
+    } else if (act === 'clear-ex') {
+      S.todos = S.todos.filter(function (x) { return !x.ex; });
+      if (S.active && !findTodo(S.active)) S.active = null;
+    } else return;
+    save(); renderTodo();
+  });
+  $('todo').addEventListener('change', function (e) {
+    var c = e.target; if (!c.classList || !c.classList.contains('tick')) return;
+    var li = c.closest('.item'), t = findTodo(li && li.getAttribute('data-id')); if (!t) return;
+    t.done = c.checked;
+    if (t.done && S.active === t.id) S.active = null;
+    save(); renderTodo();
+  });
+
+  /* ---------- history (weeks run Monday to Sunday) ---------- */
+  function histDays(offset) {
+    var now = new Date();
+    var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - offset * 7);
+    var out = [];
+    for (var i = 0; i < 7; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i); out.push(d); }
+    return out;
+  }
   function streak() {
     var d = new Date(), c = 0, h = S.hist[dayKey(d)];
     if (!(h && h.n > 0)) d.setDate(d.getDate() - 1);
@@ -700,6 +831,7 @@ input[type="range"] { width: 100%; accent-color: var(--mode); }
   updatePresets();
   render();
   renderHist();
+  renderTodo();
 })();
 </script>
 
