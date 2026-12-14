@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Pomodoro Dial</title>
+<title>Tomato Dial</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a single centered column. A raised round dial is the hero, a segmented mode switch sits above it, and pressable round buttons sit below it. */
+/* Layout: a single centered column. A raised round dial is the hero, a segmented mode switch sits above it, pressable round buttons sit below it, then a history panel and a settings panel. */
 :root {
   --bg: #E7EDE6;
   --surface: #F4F7F2;
@@ -50,9 +50,11 @@ body {
   padding-block: 22px 56px;
   transition: background-color 0.4s;
 }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; opacity: 0.4; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--mode) 70%, transparent); outline-offset: 3px; }
+p { margin: 0; }
 
 .app { max-width: 440px; margin: 0 auto; display: grid; gap: 26px; justify-items: stretch; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -84,6 +86,13 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dial.done { animation: pulse 0.9s ease-out; }
 @keyframes pulse { 0% { transform: scale(1); } 25% { transform: scale(1.035); } 100% { transform: scale(1); } }
 
+/* Quick length adjust */
+.quick { justify-self: center; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--track); box-shadow: inset 0 2px 5px var(--shadow); margin-top: -8px; }
+.quick .qlabel { min-width: 92px; text-align: center; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.qbtn { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--surface); font-family: var(--font-mono); font-size: 1.1rem; line-height: 1; display: grid; place-items: center;
+  box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 var(--hi); transition: transform 0.08s, box-shadow 0.08s; }
+.qbtn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge), inset 0 1px 0 var(--hi); }
+
 /* Controls */
 .controls { display: flex; align-items: flex-start; justify-content: center; gap: clamp(18px, 7vw, 34px); padding-top: 4px; }
 .ctl { display: grid; justify-items: center; gap: 12px; }
@@ -109,21 +118,70 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .note::placeholder { color: var(--muted); opacity: 0.8; }
 .note:focus { outline: none; border-bottom-color: var(--mode); border-bottom-style: solid; }
 
+/* Panels */
+.panels { display: grid; gap: 14px; }
+details.panel { background: var(--surface); border-radius: 18px; padding: 4px 16px; box-shadow: 0 5px 0 var(--edge), 0 14px 20px -12px var(--shadow), inset 0 2px 0 var(--hi); min-width: 0; }
+details.panel summary { list-style: none; cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-weight: 700; display: flex; align-items: center; gap: 10px; }
+details.panel summary::-webkit-details-marker { display: none; }
+details.panel summary::after { content: "+"; font-family: var(--font-mono); color: var(--muted); font-size: 1.2rem; }
+details.panel[open] summary::after { content: "–"; }
+details.panel summary .sum { margin-left: auto; font-family: var(--font-mono); font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+.gt { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 10px; }
+
+/* History */
+.hist-body { display: grid; gap: 16px; padding: 2px 0 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats div { display: grid; gap: 0; padding: 0 10px; border-left: 1px solid var(--line); min-width: 0; }
+.stats div:first-child { border-left: 0; padding-left: 0; }
+.stats b { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 0.74rem; color: var(--muted); }
+.chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; align-items: end; }
+.col { display: grid; justify-items: center; gap: 5px; min-width: 0; }
+.col .v { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.col .area { width: 100%; height: 110px; border-radius: 10px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); padding: 3px; display: flex; align-items: flex-end; }
+.col .bar { width: 100%; border-radius: 7px; background: var(--tomato); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3); transition: height 0.4s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.col .d { display: grid; justify-items: center; font-size: 0.68rem; color: var(--muted); line-height: 1.25; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.col .d b { font-family: var(--font-mono); font-weight: 500; font-size: 0.78rem; color: var(--ink); }
+.col.today .d b { color: var(--tomato); font-weight: 700; }
+.col.today .v { color: var(--ink); font-weight: 500; }
+.cap { font-size: 0.74rem; color: var(--muted); text-align: center; margin-top: -6px; }
+.weeknav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.weeknav .range { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.hist-foot { display: flex; justify-content: flex-end; }
+.mini { background: none; border: 0; color: var(--muted); font-size: 0.8rem; text-decoration: underline; text-underline-offset: 3px; padding: 2px 0; }
+.mini.danger { color: var(--tomato); }
+
 /* Settings */
-details.settings { background: var(--surface); border-radius: 18px; padding: 4px 16px; box-shadow: 0 5px 0 var(--edge), 0 14px 20px -12px var(--shadow), inset 0 2px 0 var(--hi); }
-details.settings summary { list-style: none; cursor: pointer; padding: 12px 0; font-family: var(--font-display); font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-details.settings summary::-webkit-details-marker { display: none; }
-details.settings summary::after { content: "+"; font-family: var(--font-mono); color: var(--muted); font-size: 1.2rem; }
-details.settings[open] summary::after { content: "–"; }
-.set-grid { display: grid; gap: 14px; padding: 2px 0 16px; }
-.mins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.mins label { display: grid; gap: 6px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
-.mins input { width: 100%; min-width: 0; text-align: center; font-family: var(--font-mono); font-size: 1.05rem; padding: 9px 4px; border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); }
+.set-grid { display: grid; gap: 18px; padding: 2px 0 16px; }
+.group { display: grid; gap: 12px; }
+.group + .group { border-top: 1px solid var(--line); padding-top: 16px; }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chip { border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); padding: 8px 10px; text-align: left; font-weight: 600; font-size: 0.86rem; display: grid; min-width: 0; }
+.chip small { font-family: var(--font-mono); font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--surface); box-shadow: 0 3px 0 var(--edge), 0 6px 10px -6px var(--shadow), inset 0 1px 0 var(--hi); }
+.chip[aria-pressed="true"] small { color: var(--mode); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.92rem; }
+.row > span, .row > label { min-width: 0; }
+.step { display: flex; align-items: center; gap: 8px; }
+.sbtn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface); font-family: var(--font-mono); font-size: 1.05rem; line-height: 1; display: grid; place-items: center;
+  box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 var(--hi); transition: transform 0.08s, box-shadow 0.08s; }
+.sbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge), inset 0 1px 0 var(--hi); }
+.step input { width: 58px; min-width: 0; text-align: center; font-family: var(--font-mono); font-size: 1rem; padding: 7px 4px; border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); -moz-appearance: textfield; appearance: textfield; }
+.step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+select { border: 0; border-radius: 12px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); padding: 8px 10px; max-width: 100%; min-width: 0; }
+.pair { display: flex; align-items: center; gap: 8px; }
+.pill { border: 0; border-radius: 999px; background: var(--surface); padding: 7px 14px; font-weight: 600; font-size: 0.82rem; box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 var(--hi); transition: transform 0.08s, box-shadow 0.08s; }
+.pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge), inset 0 1px 0 var(--hi); }
+input[type="range"] { width: 100%; accent-color: var(--mode); }
+.vol { display: grid; grid-template-columns: minmax(0, 1fr) 2.8rem; align-items: center; gap: 10px; }
+.vol output { font-family: var(--font-mono); font-size: 0.8rem; text-align: right; color: var(--muted); }
 .sw { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.92rem; }
 .sw input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; border-radius: 999px; background: var(--track); box-shadow: inset 0 2px 4px var(--shadow); position: relative; cursor: pointer; transition: background 0.2s; margin: 0; }
 .sw input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 0 var(--edge); transition: transform 0.2s; }
 .sw input:checked { background: var(--mode); }
 .sw input:checked::before { transform: translateX(20px); }
+.hint { font-size: 0.78rem; color: var(--muted); min-height: 1.2em; }
+.hint:empty { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -138,7 +196,7 @@ details.settings[open] summary::after { content: "–"; }
         <path d="M16 8.5c-1.6-2.2-4.2-2.6-6.2-1.8 1.1 1.4 2.6 2.1 4.4 2.2-1.9.2-3.4 1.2-4.2 2.7 2.1-.1 3.8-.8 5-2zM16 8.5c1.6-2.2 4.2-2.6 6.2-1.8-1.1 1.4-2.6 2.1-4.4 2.2 1.9.2 3.4 1.2 4.2 2.7-2.1-.1-3.8-.8-5-2z" fill="var(--mint)"/>
         <path d="M16 9V4.5" stroke="var(--mint)" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      Pomodoro Dial
+      Tomato Dial
     </div>
     <div class="today" id="today"></div>
   </header>
@@ -166,6 +224,12 @@ details.settings[open] summary::after { content: "–"; }
     </div>
   </div>
 
+  <div class="quick" role="group" aria-label="Adjust length of this timer">
+    <button class="qbtn" id="q-minus" type="button" aria-label="Shorten by 5 minutes">&minus;</button>
+    <span class="qlabel" id="q-label">25 min</span>
+    <button class="qbtn" id="q-plus" type="button" aria-label="Lengthen by 5 minutes">+</button>
+  </div>
+
   <div class="controls">
     <div class="ctl">
       <button class="btn round" id="reset" type="button" aria-label="Reset timer">
@@ -191,18 +255,67 @@ details.settings[open] summary::after { content: "–"; }
     <input class="note" id="note" type="text" maxlength="60" placeholder="What are you focusing on?" autocomplete="off" aria-label="What are you focusing on?">
   </div>
 
-  <details class="settings">
-    <summary>Settings</summary>
-    <div class="set-grid">
-      <div class="mins">
-        <label for="d-focus">Focus (min)<input id="d-focus" type="number" min="1" max="120" inputmode="numeric" value="25"></label>
-        <label for="d-short">Short break<input id="d-short" type="number" min="1" max="120" inputmode="numeric" value="5"></label>
-        <label for="d-long">Long break<input id="d-long" type="number" min="1" max="120" inputmode="numeric" value="15"></label>
+  <div class="panels">
+    <details class="panel" id="hist" open>
+      <summary>Focus history <span class="sum" id="hist-sum"></span></summary>
+      <div class="hist-body">
+        <div class="stats">
+          <div><b id="st-time">0m</b><span>focus time</span></div>
+          <div><b id="st-sess">0</b><span>sessions</span></div>
+          <div><b id="st-streak">0</b><span>day streak</span></div>
+        </div>
+        <div class="chart" id="chart" role="img" aria-label="Focus minutes per day"></div>
+        <p class="cap" id="cap">Minutes of focus per day</p>
+        <div class="weeknav">
+          <button class="qbtn" id="w-prev" type="button" aria-label="Previous week">&lsaquo;</button>
+          <span class="range" id="range"></span>
+          <button class="qbtn" id="w-next" type="button" aria-label="Next week">&rsaquo;</button>
+        </div>
+        <div class="hist-foot"><button class="mini danger" id="clear-hist" type="button">Clear history</button></div>
       </div>
-      <label class="sw" for="s-auto"><span>Start the next timer automatically</span><input id="s-auto" type="checkbox"></label>
-      <label class="sw" for="s-sound"><span>Play a chime when time is up</span><input id="s-sound" type="checkbox" checked></label>
-    </div>
-  </details>
+    </details>
+
+    <details class="panel settings">
+      <summary>Settings</summary>
+      <div class="set-grid">
+        <div class="group">
+          <p class="gt">Lengths</p>
+          <div class="chips" id="presets">
+            <button class="chip" type="button" data-p="25,5,15" aria-pressed="false">Classic<small>25 &middot; 5 &middot; 15</small></button>
+            <button class="chip" type="button" data-p="50,10,30" aria-pressed="false">Deep work<small>50 &middot; 10 &middot; 30</small></button>
+            <button class="chip" type="button" data-p="15,3,10" aria-pressed="false">Sprint<small>15 &middot; 3 &middot; 10</small></button>
+            <button class="chip" type="button" data-p="90,20,30" aria-pressed="false">Marathon<small>90 &middot; 20 &middot; 30</small></button>
+          </div>
+          <div class="row"><span id="l-focus">Focus (min)</span>
+            <div class="step"><button class="sbtn" type="button" data-k="focus" data-d="-1" aria-label="One minute less focus">&minus;</button><input id="d-focus" type="number" min="1" max="120" inputmode="numeric" value="25" aria-labelledby="l-focus"><button class="sbtn" type="button" data-k="focus" data-d="1" aria-label="One minute more focus">+</button></div></div>
+          <div class="row"><span id="l-short">Short break (min)</span>
+            <div class="step"><button class="sbtn" type="button" data-k="short" data-d="-1" aria-label="One minute less short break">&minus;</button><input id="d-short" type="number" min="1" max="120" inputmode="numeric" value="5" aria-labelledby="l-short"><button class="sbtn" type="button" data-k="short" data-d="1" aria-label="One minute more short break">+</button></div></div>
+          <div class="row"><span id="l-long">Long break (min)</span>
+            <div class="step"><button class="sbtn" type="button" data-k="long" data-d="-1" aria-label="One minute less long break">&minus;</button><input id="d-long" type="number" min="1" max="120" inputmode="numeric" value="15" aria-labelledby="l-long"><button class="sbtn" type="button" data-k="long" data-d="1" aria-label="One minute more long break">+</button></div></div>
+        </div>
+
+        <div class="group">
+          <p class="gt">Sound</p>
+          <label class="sw" for="s-sound"><span>Play a sound when time is up</span><input id="s-sound" type="checkbox" checked></label>
+          <div class="row"><label for="s-tone">Alarm sound</label>
+            <div class="pair">
+              <select id="s-tone"><option value="chime">Chime</option><option value="bell">Bell</option><option value="digital">Digital</option><option value="soft">Soft</option></select>
+              <button class="pill" id="t-play" type="button">Test</button>
+            </div></div>
+          <div class="row"><label for="s-amb">During focus</label>
+            <select id="s-amb"><option value="off">Silence</option><option value="tick">Ticking</option><option value="rain">Rain</option></select></div>
+          <div class="vol"><input id="s-vol" type="range" min="0" max="100" step="5" value="60" aria-label="Volume"><output id="vol-out" for="s-vol">60%</output></div>
+        </div>
+
+        <div class="group">
+          <p class="gt">Alerts and flow</p>
+          <label class="sw" for="s-notify"><span>Notify me when time is up</span><input id="s-notify" type="checkbox"></label>
+          <p class="hint" id="notify-hint" role="status"></p>
+          <label class="sw" for="s-auto"><span>Start the next timer automatically</span><input id="s-auto" type="checkbox"></label>
+        </div>
+      </div>
+    </details>
+  </div>
 </div>
 
 <script>
@@ -214,11 +327,14 @@ details.settings[open] summary::after { content: "–"; }
   var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>';
   var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></svg>';
 
-  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayStr() { return dayKey(new Date()); }
+  function $(id) { return document.getElementById(id); }
 
-  var S = { mode: 'focus', dur: { focus: 25, short: 5, long: 15 }, auto: false, sound: true, task: '', date: todayStr(), sessions: 0, cycle: 0 };
+  var S = { mode: 'focus', dur: { focus: 25, short: 5, long: 15 }, auto: false, sound: true, tone: 'chime', vol: 60, amb: 'off', notify: false, task: '', date: todayStr(), sessions: 0, cycle: 0, hist: {} };
   var running = false, endAt = 0, remaining = 0, timer = null, wake = null, audio = null;
+  var histOffset = 0, clearArmed = false, clearTimer = null;
 
   function load() {
     try {
@@ -227,6 +343,11 @@ details.settings[open] summary::after { content: "–"; }
       var s = JSON.parse(raw);
       if (s.dur) S.dur = { focus: +s.dur.focus || 25, short: +s.dur.short || 5, long: +s.dur.long || 15 };
       S.auto = !!s.auto; S.sound = s.sound !== false; S.task = typeof s.task === 'string' ? s.task : '';
+      if (['chime', 'bell', 'digital', 'soft'].indexOf(s.tone) >= 0) S.tone = s.tone;
+      if (typeof s.vol === 'number' && s.vol >= 0 && s.vol <= 100) S.vol = s.vol;
+      if (['off', 'tick', 'rain'].indexOf(s.amb) >= 0) S.amb = s.amb;
+      S.notify = !!s.notify;
+      if (s.hist && typeof s.hist === 'object') S.hist = s.hist;
       if (s.date === S.date) { S.sessions = +s.sessions || 0; S.cycle = +s.cycle || 0; }
     } catch (e) {}
   }
@@ -234,17 +355,19 @@ details.settings[open] summary::after { content: "–"; }
 
   function total() { return S.dur[S.mode] * 60000; }
   function fmt(ms) { var s = Math.ceil(ms / 1000); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
+  function fmtMin(m) { return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : ''); }
 
   var el = {
-    time: document.getElementById('time'), status: document.getElementById('status'), modeLabel: document.getElementById('mode-label'),
-    arc: document.getElementById('arc'), knob: document.getElementById('knob-g'), main: document.getElementById('main'),
-    mainLabel: document.getElementById('main-label'), seg: document.getElementById('seg'), dots: document.getElementById('dots').children,
-    count: document.getElementById('count'), dial: document.getElementById('dial'), note: document.getElementById('note')
+    time: $('time'), status: $('status'), modeLabel: $('mode-label'),
+    arc: $('arc'), knob: $('knob-g'), main: $('main'),
+    mainLabel: $('main-label'), seg: $('seg'), dots: $('dots').children,
+    count: $('count'), dial: $('dial'), note: $('note'),
+    qMinus: $('q-minus'), qPlus: $('q-plus'), qLabel: $('q-label')
   };
 
   /* ticks */
   (function () {
-    var g = document.getElementById('ticks'), out = '';
+    var g = $('ticks'), out = '';
     for (var i = 0; i < 60; i++) {
       var a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = 118, r2 = big ? 100 : 109;
       var x1 = 160 + r1 * Math.sin(a), y1 = 160 - r1 * Math.cos(a), x2 = 160 + r2 * Math.sin(a), y2 = 160 - r2 * Math.cos(a);
@@ -278,30 +401,105 @@ details.settings[open] summary::after { content: "–"; }
     el.mainLabel.textContent = label;
     el.main.setAttribute('aria-label', label + ' timer');
 
+    el.qLabel.textContent = S.dur[S.mode] + ' min';
+    el.qMinus.disabled = running || S.dur[S.mode] <= 1;
+    el.qPlus.disabled = running || S.dur[S.mode] >= 120;
+
     for (var d = 0; d < 4; d++) el.dots[d].className = d < Math.min(S.cycle, 4) ? 'on' : '';
     el.count.textContent = S.sessions === 0 ? 'No focus sessions yet today' : S.sessions + (S.sessions === 1 ? ' focus session' : ' focus sessions') + ' today';
     try { document.title = running ? fmt(remaining) + ' · Tomato Dial' : 'Tomato Dial'; } catch (e) {}
   }
 
-  /* sound */
+  /* ---------- sound ---------- */
   function prime() {
     try {
       if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume();
     } catch (e) {}
   }
-  function chime() {
-    if (!S.sound || !audio) return;
+  function note(type, freq, start, peak, dur, attack) {
+    var t0 = audio.currentTime + start, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + (attack || 0.03));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + dur + 0.1);
+  }
+  function playTone(name) {
+    if (!audio || S.vol <= 0) return;
+    var v = S.vol / 100;
     try {
-      [660, 880, 1175].forEach(function (f, i) {
-        var o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + i * 0.22;
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
-        o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 1.3);
-      });
+      if (name === 'bell') {
+        [0, 1.1].forEach(function (s) {
+          [[1, 1], [2.76, 0.5], [5.4, 0.25], [8.93, 0.12]].forEach(function (p) { note('sine', 523 * p[0], s, 0.22 * v * p[1], 2.0, 0.005); });
+        });
+      } else if (name === 'digital') {
+        [0, 0.2, 0.4].forEach(function (s) { note('square', 880, s, 0.09 * v, 0.12, 0.005); });
+      } else if (name === 'soft') {
+        [[392, 0], [523, 0.5]].forEach(function (n) { note('triangle', n[0], n[1], 0.28 * v, 1.8, 0.12); });
+      } else {
+        [660, 880, 1175].forEach(function (f, i) { note('sine', f, i * 0.22, 0.3 * v, 1.2, 0.03); });
+      }
     } catch (e) {}
+  }
+  function alarm() { if (S.sound) playTone(S.tone); }
+
+  /* ambient: ticking or rain, only while a focus timer runs */
+  var ambTimer = null, rainSrc = null, rainGain = null, noiseBuf = null, flip = false;
+  function rainLevel() { return Math.max(0.0001, 0.12 * S.vol / 100); }
+  function tickSound() {
+    if (!audio || S.vol <= 0) return;
+    try {
+      var t0 = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'triangle'; o.frequency.value = flip ? 1000 : 760; flip = !flip;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.09 * S.vol / 100), t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+      o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 0.08);
+    } catch (e) {}
+  }
+  function ambStop() {
+    clearInterval(ambTimer); ambTimer = null;
+    if (rainSrc) {
+      try {
+        var now = audio.currentTime;
+        rainGain.gain.cancelScheduledValues(now);
+        rainGain.gain.setValueAtTime(Math.max(0.0001, rainGain.gain.value), now);
+        rainGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+        rainSrc.stop(now + 0.5);
+      } catch (e) {}
+      rainSrc = null; rainGain = null;
+    }
+  }
+  function ambStart() {
+    ambStop();
+    if (!running || S.mode !== 'focus' || S.amb === 'off' || !audio) return;
+    if (S.amb === 'tick') {
+      tickSound(); ambTimer = setInterval(tickSound, 1000);
+    } else if (S.amb === 'rain') {
+      try {
+        if (!noiseBuf) {
+          var len = audio.sampleRate * 2; noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
+          var d = noiseBuf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        }
+        rainSrc = audio.createBufferSource(); rainSrc.buffer = noiseBuf; rainSrc.loop = true;
+        var hp = audio.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400;
+        var lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+        rainGain = audio.createGain(); rainGain.gain.value = 0.0001;
+        rainSrc.connect(hp); hp.connect(lp); lp.connect(rainGain); rainGain.connect(audio.destination);
+        rainSrc.start();
+        rainGain.gain.linearRampToValueAtTime(rainLevel(), audio.currentTime + 1.5);
+      } catch (e) {}
+    }
+  }
+
+  /* ---------- notifications ---------- */
+  function notifyDone(finished, next) {
+    if (!S.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden && document.hasFocus()) return;
+    var title = finished === 'focus' ? 'Focus session done' : 'Break is over';
+    var body = finished === 'focus' ? 'Time for a ' + (next === 'long' ? 'long' : 'short') + ' break.' : 'Ready for the next focus session?';
+    try { new Notification(title, { body: body, tag: 'tomato-dial' }); } catch (e) {}
   }
 
   function lockScreen() {
@@ -309,19 +507,20 @@ details.settings[open] summary::after { content: "–"; }
   }
   function unlockScreen() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
 
+  /* ---------- timer ---------- */
   function start() {
     prime();
     if (remaining <= 0) remaining = total();
     running = true; endAt = Date.now() + remaining;
     clearInterval(timer); timer = setInterval(tick, 100);
-    lockScreen(); render();
+    lockScreen(); ambStart(); render();
   }
   function pause() {
     if (running) remaining = Math.max(0, endAt - Date.now());
-    running = false; clearInterval(timer); unlockScreen(); render();
+    running = false; clearInterval(timer); unlockScreen(); ambStop(); render();
   }
   function setMode(m, go) {
-    running = false; clearInterval(timer); unlockScreen();
+    running = false; clearInterval(timer); unlockScreen(); ambStop();
     S.mode = m; remaining = total(); render();
     if (go) start();
   }
@@ -331,24 +530,121 @@ details.settings[open] summary::after { content: "–"; }
     render();
   }
   function complete() {
-    running = false; clearInterval(timer); unlockScreen();
-    chime();
-    var next;
-    if (S.mode === 'focus') {
+    running = false; clearInterval(timer); unlockScreen(); ambStop();
+    var finished = S.mode, today = todayStr(), next;
+    alarm();
+    if (S.date !== today) { S.date = today; S.sessions = 0; S.cycle = 0; }
+    if (finished === 'focus') {
       S.sessions++; S.cycle++;
+      var h = S.hist[today] || { n: 0, m: 0 };
+      h.n += 1; h.m += S.dur.focus; S.hist[today] = h;
       next = S.cycle >= 4 ? 'long' : 'short';
     } else {
-      if (S.mode === 'long') S.cycle = 0;
+      if (finished === 'long') S.cycle = 0;
       next = 'focus';
     }
     save();
+    notifyDone(finished, next);
     el.dial.classList.remove('done'); void el.dial.offsetWidth; el.dial.classList.add('done');
     setMode(next, S.auto);
+    renderHist();
   }
 
+  /* ---------- lengths ---------- */
+  var inputs = { focus: $('d-focus'), short: $('d-short'), long: $('d-long') };
+  function updatePresets() {
+    var chips = $('presets').querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      var p = chips[i].getAttribute('data-p').split(',');
+      var on = +p[0] === S.dur.focus && +p[1] === S.dur.short && +p[2] === S.dur.long;
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function setDur(k, v) {
+    v = Math.max(1, Math.min(120, Math.round(v)));
+    S.dur[k] = v; inputs[k].value = v;
+    if (!running && S.mode === k) remaining = total();
+    updatePresets(); save(); render();
+  }
+  function bump(delta) { if (!running) setDur(S.mode, S.dur[S.mode] + delta); }
+
+  el.qMinus.addEventListener('click', function () { bump(-5); });
+  el.qPlus.addEventListener('click', function () { bump(5); });
+  $('presets').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    var p = b.getAttribute('data-p').split(',');
+    ORDER.forEach(function (k, i) { S.dur[k] = +p[i]; inputs[k].value = +p[i]; });
+    if (!running) remaining = total();
+    updatePresets(); save(); render();
+  });
+  document.querySelector('.settings').addEventListener('click', function (e) {
+    var b = e.target.closest('.sbtn'); if (!b) return;
+    var k = b.getAttribute('data-k'); setDur(k, S.dur[k] + (+b.getAttribute('data-d')));
+  });
+  ORDER.forEach(function (k) {
+    inputs[k].value = S.dur[k];
+    inputs[k].addEventListener('change', function () {
+      var v = parseInt(inputs[k].value, 10);
+      setDur(k, v >= 1 ? v : S.dur[k]);
+    });
+  });
+
+  /* ---------- history ---------- */
+  function histDays(offset) {
+    var now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+    base.setDate(base.getDate() - offset * 7);
+    for (var i = 6; i >= 0; i--) { var d = new Date(base); d.setDate(base.getDate() - i); out.push(d); }
+    return out;
+  }
+  function streak() {
+    var d = new Date(), c = 0, h = S.hist[dayKey(d)];
+    if (!(h && h.n > 0)) d.setDate(d.getDate() - 1);
+    while (S.hist[dayKey(d)] && S.hist[dayKey(d)].n > 0) { c++; d.setDate(d.getDate() - 1); }
+    return c;
+  }
+  function renderHist() {
+    var days = histDays(histOffset), mins = [], sess = [], totM = 0, totS = 0, maxM = 0, i;
+    for (i = 0; i < 7; i++) {
+      var h = S.hist[dayKey(days[i])] || { n: 0, m: 0 };
+      mins.push(h.m || 0); sess.push(h.n || 0); totM += h.m || 0; totS += h.n || 0; if (h.m > maxM) maxM = h.m;
+    }
+    var scale = Math.max(60, maxM), todayK = todayStr(), html = '', label = [];
+    for (i = 0; i < 7; i++) {
+      var hgt = mins[i] > 0 ? Math.max(5, Math.round(104 * mins[i] / scale)) : 0;
+      var wd = days[i].toLocaleDateString(undefined, { weekday: 'short' });
+      html += '<div class="col' + (dayKey(days[i]) === todayK ? ' today' : '') + '"><span class="v">' + (mins[i] ? mins[i] : '–') + '</span><div class="area"><div class="bar" style="height:' + hgt + 'px"></div></div><span class="d">' + wd + '<b>' + days[i].getDate() + '</b></span></div>';
+      label.push(wd + ' ' + days[i].getDate() + ': ' + mins[i] + ' minutes');
+    }
+    $('chart').innerHTML = html;
+    $('chart').setAttribute('aria-label', 'Focus minutes per day. ' + label.join('. '));
+    $('st-time').textContent = fmtMin(totM);
+    $('st-sess').textContent = totS;
+    $('st-streak').textContent = streak();
+    var f = { month: 'short', day: 'numeric' };
+    $('range').textContent = days[0].toLocaleDateString(undefined, f) + ' – ' + days[6].toLocaleDateString(undefined, f);
+    $('w-next').disabled = histOffset === 0;
+    var any = false; for (var k in S.hist) { if (S.hist.hasOwnProperty(k)) { any = true; break; } }
+    $('cap').textContent = any ? 'Minutes of focus per day' : 'Finish a focus session and it will show up here.';
+    $('clear-hist').hidden = !any;
+    var cur = histDays(0), cm = 0;
+    for (i = 0; i < 7; i++) { var hh = S.hist[dayKey(cur[i])]; if (hh) cm += hh.m || 0; }
+    $('hist-sum').textContent = 'Last 7 days: ' + fmtMin(cm);
+  }
+  $('w-prev').addEventListener('click', function () { histOffset++; renderHist(); });
+  $('w-next').addEventListener('click', function () { if (histOffset > 0) { histOffset--; renderHist(); } });
+  $('clear-hist').addEventListener('click', function () {
+    var b = $('clear-hist');
+    if (clearArmed) {
+      S.hist = {}; clearArmed = false; clearTimeout(clearTimer); b.textContent = 'Clear history'; histOffset = 0; save(); renderHist(); return;
+    }
+    clearArmed = true; b.textContent = 'Tap again to clear all history';
+    clearTimer = setTimeout(function () { clearArmed = false; b.textContent = 'Clear history'; }, 3500);
+  });
+
+  /* ---------- controls ---------- */
   el.main.addEventListener('click', function () { if (running) pause(); else start(); });
-  document.getElementById('reset').addEventListener('click', function () { running = false; clearInterval(timer); unlockScreen(); remaining = total(); render(); });
-  document.getElementById('skip').addEventListener('click', function () {
+  $('reset').addEventListener('click', function () { running = false; clearInterval(timer); unlockScreen(); ambStop(); remaining = total(); render(); });
+  $('skip').addEventListener('click', function () {
     var next = S.mode === 'focus' ? 'short' : 'focus';
     if (S.mode === 'long') S.cycle = 0;
     save(); setMode(next, false);
@@ -358,30 +654,46 @@ details.settings[open] summary::after { content: "–"; }
     if (b) setMode(b.getAttribute('data-mode'), false);
   });
 
-  /* settings */
-  ['focus', 'short', 'long'].forEach(function (k) {
-    var inp = document.getElementById('d-' + k);
-    inp.value = S.dur[k];
-    inp.addEventListener('change', function () {
-      var v = parseInt(inp.value, 10);
-      if (!(v >= 1)) v = S.dur[k];
-      v = Math.min(120, v); inp.value = v; S.dur[k] = v;
-      if (!running && S.mode === k) remaining = total();
-      save(); render();
-    });
-  });
-  var auto = document.getElementById('s-auto'), snd = document.getElementById('s-sound');
-  auto.checked = S.auto; snd.checked = S.sound;
+  /* ---------- sound and alert settings ---------- */
+  var auto = $('s-auto'), snd = $('s-sound'), tone = $('s-tone'), amb = $('s-amb'), vol = $('s-vol'), notif = $('s-notify'), hint = $('notify-hint');
+  auto.checked = S.auto; snd.checked = S.sound; tone.value = S.tone; amb.value = S.amb; vol.value = S.vol; $('vol-out').textContent = S.vol + '%'; notif.checked = S.notify;
   auto.addEventListener('change', function () { S.auto = auto.checked; save(); });
-  snd.addEventListener('change', function () { S.sound = snd.checked; save(); if (S.sound) { prime(); } });
+  snd.addEventListener('change', function () { S.sound = snd.checked; save(); if (S.sound) prime(); });
+  tone.addEventListener('change', function () { S.tone = tone.value; save(); prime(); playTone(S.tone); });
+  $('t-play').addEventListener('click', function () { prime(); playTone(S.tone); });
+  amb.addEventListener('change', function () { S.amb = amb.value; save(); prime(); if (running) ambStart(); });
+  vol.addEventListener('input', function () {
+    S.vol = +vol.value; $('vol-out').textContent = S.vol + '%'; save();
+    if (rainGain) { try { rainGain.gain.setValueAtTime(rainLevel(), audio.currentTime); } catch (e) {} }
+  });
+
+  if (S.notify && !('Notification' in window && Notification.permission === 'granted')) { S.notify = false; notif.checked = false; }
+  notif.addEventListener('change', function () {
+    if (!notif.checked) { S.notify = false; hint.textContent = ''; save(); return; }
+    function fail(msg) { S.notify = false; notif.checked = false; hint.textContent = msg; save(); }
+    if (!('Notification' in window)) { fail('This browser does not support notifications.'); return; }
+    function handle(p) {
+      if (p === 'granted') { S.notify = true; notif.checked = true; hint.textContent = 'You will get a notification when this tab is in the background.'; save(); }
+      else fail('Notifications are blocked here. Allow them in your browser’s site settings, or open the timer from its own web address, then try again.');
+    }
+    if (Notification.permission === 'granted') { handle('granted'); return; }
+    if (Notification.permission === 'denied') { handle('denied'); return; }
+    try {
+      var res = Notification.requestPermission(handle);
+      if (res && typeof res.then === 'function') res.then(handle, function () { handle('denied'); });
+    } catch (e) { handle('denied'); }
+  });
+
   el.note.value = S.task;
   el.note.addEventListener('input', function () { S.task = el.note.value; save(); });
 
   document.addEventListener('visibilitychange', function () { if (!document.hidden && running) tick(); });
 
-  document.getElementById('today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  $('today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   remaining = total();
+  updatePresets();
   render();
+  renderHist();
 })();
 </script>
 
